@@ -2,14 +2,15 @@ import sys, os
 sys.path.append(os.path.join(os.getcwd(), "src"))
 
 import streamlit as st
-from dotenv import load_dotenv
+
 
 from src.fetchers.arxiv import search_arxiv
 from src.fetchers.semantic_scholar import search_semantic_scholar
 
 from crewai import Agent, Task, Crew
 
-load_dotenv()
+import os
+
 
 # Create summarizer agent
 def make_summarizer_agent():

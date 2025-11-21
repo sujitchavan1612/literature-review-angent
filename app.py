@@ -1,5 +1,5 @@
 # app.py
-from dotenv import load_dotenv
+
 from crewai import Agent, Task, Crew
 from typing import List, Dict
 import time
@@ -8,7 +8,7 @@ import os
 from src.fetchers.arxiv import search_arxiv
 from src.fetchers.semantic_scholar import search_semantic_scholar
 
-load_dotenv()  
+
 
 
 def make_summarizer_agent() -> Agent:

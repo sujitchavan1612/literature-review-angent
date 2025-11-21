@@ -1,3 +1,6 @@
+streamlit
+crewai
+crewai-tools
+openai
 requests
-PyPDF2
-numpy
+arxiv

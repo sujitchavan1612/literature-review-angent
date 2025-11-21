@@ -2,76 +2,48 @@ import sys, os
 sys.path.append(os.path.join(os.getcwd(), "src"))
 
 import streamlit as st
-
-
-from src.fetchers.arxiv import search_arxiv
-from src.fetchers.semantic_scholar import search_semantic_scholar
-
 from crewai import Agent, Task, Crew
+from fetchers.arxiv import search_arxiv
+from fetchers.semantic_scholar import search_semantic_scholar
 
-import os
+# Get key from Render environment
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
 
-
-# Create summarizer agent
 def make_summarizer_agent():
     return Agent(
         role="Academic summarizer",
         goal="Provide concise summaries of research papers.",
-        backstory="You are an AI research assistant."
+        backstory="You are an AI research assistant.",
+        verbose=True
     )
 
 def summarize_text(title, pdf_url=None):
     agent = make_summarizer_agent()
 
-    description = (
-        f"Paper title: {title}\n"
-        + (f"PDF: {pdf_url}\n" if pdf_url else "")
-        + "Summarize in 5 sentences and list key contributions."
-    )
-
     task = Task(
-        description=description,
+        description=f"Summarize: {title}\nPDF: {pdf_url}",
         expected_output="5 sentence summary + bullet points.",
         agent=agent,
     )
 
     crew = Crew(agents=[agent], tasks=[task])
-
     try:
-        result = crew.kickoff()   # crew.run() replaced by kickoff()
-        return str(result)
+        return str(crew.kickoff())
     except Exception as e:
         return f"Error: {e}"
 
-
-# ---------------- UI ----------------
-
-st.title("📚 AI Literature Review Bot (CrewAI)")
-
+# UI
+st.title("📚 AI Literature Review Bot (Crew AI)")
 query = st.text_input("Enter research topic:")
 
-if st.button("Search Papers"):
-    if not query.strip():
-        st.error("Please enter a topic.")
+if st.button("Search"):
+    papers = search_arxiv(query) + search_semantic_scholar(query)
+
+    if not papers:
+        st.error("No papers found.")
     else:
-        st.write("🔍 Searching sources...")
-        arxiv_results = search_arxiv(query)
-        semantic_results = search_semantic_scholar(query)
-
-        papers = arxiv_results + semantic_results
-        
-        if not papers:
-            st.error("No papers found.")
-        else:
-            st.success(f"Found {len(papers)} papers!")
-            for paper in papers:
-                title = paper.get("title")
-                pdf_url = paper.get("pdf_url")
-
-                with st.expander(title):
-                    st.write(f"**PDF:** {pdf_url}")
-
-                    if st.button(f"Summarize: {title}", key=title):
-                        summary = summarize_text(title, pdf_url)
-                        st.write("### Summary")
-                        st.write(summary)
+        for paper in papers:
+            with st.expander(paper["title"]):
+                if st.button(f"Summarize", key=paper["title"]):
+                    summary = summarize_text(paper["title"], paper.get("pdf_url"))
+                    st.write(summary)
